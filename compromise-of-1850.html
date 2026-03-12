@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Compromise of 1850 — Senate Simulation</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { min-height: 100vh; }
+    button:hover { opacity: 0.88; }
+    ul li { margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const questions = [
+      {
+        id: 1,
+        title: "Question I",
+        heading: "The Admission of California",
+        context: "California has applied for statehood following the Gold Rush of 1848. Its proposed constitution bans slavery entirely. The balance of power in the Senate — 15 slave states vs. 15 free states — hangs in the balance.",
+        prompt: "How shall California be admitted to the Union?",
+        options: [
+          { label: "Free State", value: "free", description: "Admit California as a free state, as its citizens have requested.", consequence: "The North gains a Senate seat. The slave-state balance is broken." },
+          { label: "Slave State", value: "slave", description: "Admit California as a slave state to preserve Southern parity.", consequence: "California settlers revolt. Western territories grow hostile to Congress." },
+          { label: "Do Not Admit", value: "reject", description: "Refuse California statehood until the slavery question is settled.", consequence: "California remains a territory. Settlers take matters into their own hands." },
+        ],
+        historical: "California was admitted as a free state under the Compromise of 1850, tipping the balance to 16 free states vs. 15 slave states.",
+      },
+      {
+        id: 2,
+        title: "Question II",
+        heading: "The Fugitive Slave Law",
+        context: "Thousands of enslaved people have escaped to the North via the Underground Railroad. Southern slaveholders demand the federal government enforce their property rights across state lines. Northern abolitionists are outraged.",
+        prompt: "Shall a law be passed requiring ALL Americans — North and South — to assist in returning fugitive slaves to their masters?",
+        options: [
+          { label: "Pass the Law", value: "yes", description: "Require all citizens and officials to aid in the capture and return of escaped slaves.", consequence: "Northerners become unwilling enforcers of slavery. Abolitionists defy the law openly." },
+          { label: "Reject the Law", value: "no", description: "Refuse to compel Northern citizens to participate in the slave system.", consequence: "Southern states threaten secession. The Union fractures further." },
+        ],
+        historical: "The Fugitive Slave Act of 1850 was passed and became one of the most controversial laws in American history, galvanizing the abolitionist movement.",
+      },
+      {
+        id: 3,
+        title: "Question III",
+        heading: "Compensation for Escaped Slaves",
+        context: "Since the Fugitive Slave Law was rejected, Southern slaveholders have lost significant 'property.' They argue the federal government owes them compensation for their financial losses due to Northern non-compliance.",
+        prompt: "If the Fugitive Slave Law is NOT passed, should the federal government compensate Southern slaveholders for escaped slaves?",
+        options: [
+          { label: "Pay Compensation", value: "yes", description: "Use federal funds to reimburse slaveholders for their escaped 'property.'", consequence: "Northern taxpayers fund slavery indirectly. Abolitionists are furious." },
+          { label: "No Compensation", value: "no", description: "Refuse to compensate slaveholders. Freedom is not a federal liability.", consequence: "Southern states lose patience entirely. Secession talk grows louder." },
+        ],
+        historical: "This provision was not included in the final Compromise — compensation was rejected in favor of the Fugitive Slave Act instead.",
+        showIf: { question: 2, value: "no" },
+      },
+      {
+        id: 4,
+        title: "Question IV",
+        heading: "Slavery in the Territories",
+        context: "The Mexican-American War (1846–48) added vast new territories — Utah, New Mexico, and more. The question of whether slavery will spread westward is the defining crisis of the age. Millions of acres of new land await settlement — and Southern planters are watching closely.",
+        prompt: "Should slavery be permitted in the new western territories acquired from Mexico?",
+        options: [
+          { label: "Outlaw Slavery in Territories", value: "yes", description: "Ban slavery from all territories acquired from Mexico — the Wilmot Proviso approach.", consequence: "The South is enraged. They feel trapped and surrounded by free territory." },
+          { label: "Allow Slavery in Territories", value: "no", description: "Let slavery expand westward. Settlers may bring enslaved people to new territories.", consequence: "The North erupts. Anti-slavery forces unite in opposition to Southern expansion." },
+          { label: "Popular Sovereignty", value: "popular", description: "Let the residents of each territory vote on slavery themselves when applying for statehood.", consequence: "A temporary compromise — but it sets the stage for 'Bleeding Kansas' a few years later." },
+        ],
+        historical: "The Compromise of 1850 applied popular sovereignty to Utah and New Mexico territories, explicitly rejecting the Wilmot Proviso. This uneasy peace lasted only until 1854.",
+      },
+    ];
+
+    const OUTCOMES = {
+      compromise_actual: {
+        type: "historical", title: "The Union Holds — For Now", icon: "⚖", color: "#c8922a",
+        tag: "Closest to the Real Compromise of 1850",
+        summary: "You have crafted a moderate compromise — California enters free, the Fugitive Slave Act gives the South enforcement muscle, and popular sovereignty leaves the territorial question open. Henry Clay calls it 'the final settlement.' Daniel Webster risks his career to support it. The Union survives.",
+        consequence: "The peace lasts just four years. In 1854, the Kansas-Nebraska Act reopens every wound. 'Bleeding Kansas' becomes a rehearsal for civil war. The Republican Party rises. In 1860, Abraham Lincoln wins the presidency — and the South finally leaves. Your compromise bought a decade. Was it worth it?",
+      },
+      unstable_peace: {
+        type: "warning", title: "A Fragile Truce", icon: "⚠", color: "#8b6343",
+        tag: "Unstable Outcome",
+        summary: "California is free, no fugitive law is passed, but slaveholders are compensated with federal money. Northern taxpayers are furious — their dollars now flow south to prop up the institution they despise. Abolitionists call it 'blood money.'",
+        consequence: "The compensation fund becomes a political firestorm. Within two years, Congress repeals it under Northern pressure, leaving the South with nothing. Secession conventions reconvene. The war comes earlier than history recorded.",
+      },
+      western_revolt: {
+        type: "warning", title: "The West Breaks Away", icon: "🌵", color: "#8b6343",
+        tag: "Unintended Consequences",
+        summary: "California is admitted as a slave state, the Fugitive Slave Act passes, but the territories are closed to slavery's expansion. Slaveholders in California find themselves surrounded by hostile free settlers who outnumber them ten to one.",
+        consequence: "California abolitionists force a new state constitutional convention in 1852. California expels its slaveholders by popular vote and re-applies as a free state — creating a constitutional crisis Congress never anticipated.",
+      },
+      southern_triumph_brief: {
+        type: "warning", title: "The South Wins the Moment — and Loses the Future", icon: "🏛", color: "#8b6343",
+        tag: "Pyrrhic Southern Victory",
+        summary: "A Southern triumph on every front: California as a slave state, no fugitive law, no compensation. The North is politically humiliated. Anti-slavery forces, previously fragmented, now unite in white-hot fury.",
+        consequence: "The Republican Party forms five years ahead of schedule. By 1858, Abraham Lincoln is the most famous politician in America. The South's victory in 1850 accelerates its defeat by 1865.",
+      },
+      confederate_victory: {
+        type: "catastrophe", title: "The South Secedes — and Wins", icon: "⚔", color: "#8b1a1a",
+        tag: "⚠ Alternate History: Confederate Victory",
+        summary: "Your Senate gave the North everything and the South nothing. Free California, no Fugitive Slave Law, no compensation, and the territories sealed against slavery. Southern senators walk out of Congress in the winter of 1850. South Carolina secedes first. Within months, eleven states form the Confederate States of America.",
+        altHistory: {
+          title: "An Alternate America: The Confederate Victory of 1852",
+          paragraphs: [
+            "The war that follows is nothing like the one history recorded. The Confederacy, having seceded before Lincoln — before the Republican Party even existed — wins international sympathy immediately. Britain and France, dependent on Southern cotton and alarmed by Northern 'aggression,' extend diplomatic recognition by 1851.",
+            "With European supply lines open and British-made rifles flowing into Southern ports, the Confederate Army outguns the disorganized Union forces. The war is brutal and short. By the Treaty of Louisville in 1853, the United States recognizes Confederate independence.",
+            "The continent is now divided: the United States of America stretches from Maine to the Ohio River. South of the Potomac, the Confederate States of America is a nation built on slavery, formally recognized by the great powers of Europe. The enslaved people of the South face another century of bondage — with no Union army ever coming to free them.",
+            "The dream of 'one nation, indivisible' dies in the Senate chamber where you sat. History will record that it was a failure of compromise — not a triumph of principle — that doomed four million people to chains.",
+          ],
+        },
+      },
+      confederate_victory_north: {
+        type: "catastrophe", title: "Northern Rage Tears the Union Apart", icon: "⚔", color: "#8b1a1a",
+        tag: "⚠ Alternate History: Union Collapse from the North",
+        summary: "Your Senate handed the South everything: California as a slave state, the Fugitive Slave Act, and the territories open to slavery's expansion. The North does not accept this quietly.",
+        altHistory: {
+          title: "An Alternate America: The Northern Rebellion",
+          paragraphs: [
+            "Massachusetts, Ohio, and New York hold emergency legislative sessions. Northern 'personal liberty laws' nullify the Fugitive Slave Act. Northern sheriffs refuse to enforce it. When federal marshals attempt to return escaped slaves by force, riots erupt in Boston, Philadelphia, and Cincinnati.",
+            "The irony is total: it is the North, not the South, that threatens secession. 'No Union with Slaveholders' becomes the rallying cry of Northern legislatures. By 1853, six Northern states are discussing a Northern Confederacy.",
+            "The collapse of federal authority triggers the very outcome everyone feared. The South sends its own army north to enforce federal law — and the shooting starts. But this war is fought on Northern soil, in Northern cities, at enormous cost.",
+            "By 1856, exhaustion sets in. A peace conference in Philadelphia produces a humiliating settlement: the United States is formally divided at the Mason-Dixon Line. The Confederate States of America, recognized by Britain and France, controls everything south of it — and its enslaved population has no hope of liberation.",
+          ],
+        },
+      },
+      bear_flag: {
+        type: "catastrophe", title: "The Bear Flag Apocalypse", icon: "🐻", color: "#2c4a1a",
+        tag: "⚠ Alternate History: The Bear Flag Apocalypse",
+        summary: "Your Senate refused to admit California at all — hoping to kick the question down the road. The 100,000 settlers already living there had other ideas.",
+        altHistory: {
+          title: "An Alternate America: The Pacific War of 1850",
+          paragraphs: [
+            "In Sacramento, an emergency convention votes unanimously for independence. The Bear Flag Republic is proclaimed on June 14, 1850 — the same date as the original revolt four years earlier. Its first act is to send envoys north to the Oregon Country, which joins the Republic within the week. California's gold-funded treasury makes it instantly one of the wealthiest nations on earth.",
+            "Expecting a US Army invasion, Bear Flag leaders move quickly. Britain, eager to check American expansion and secure Pacific trade routes, signs a mutual defense treaty in July. Mexico — seeing the opportunity to reclaim what the Treaty of Guadalupe Hidalgo had stripped away — joins the alliance in August. A coalition of Plains and Southwestern Indian nations, led by Comanche and Apache leaders who have watched American expansion with dread, add their forces to the alliance.",
+            "President Zachary Taylor, furious, orders General Winfield Scott to march west. The army that crosses into California is outnumbered, overextended, and fighting on three fronts simultaneously. Mexican forces retake Santa Fe in September. British ships blockade San Francisco Bay. Indian cavalry cut off supply lines across the Great Plains.",
+            "Taylor does not survive to see the end. He dies of heatstroke and exhaustion in the field on July 9, 1850 — the same date history records his death from other causes. His successor, Millard Fillmore, inherits a war the United States cannot win.",
+            "The Treaty of San Francisco, signed in 1851, reshapes the continent entirely. The Bear Flag Republic — stretching from San Diego to the Columbia River — becomes a sovereign nation. Mexico regains California south of the 35th parallel, New Mexico, Arizona, and the disputed portions of south Texas. The Indian alliance divides the Louisiana Territory into sovereign nations east of the Rockies. The United States, humiliated and exhausted, retreats to its 1845 borders.",
+            "James K. Polk's dream of a bicoastal republic dies with Taylor in the summer dust. The United States remains a mid-continent power, hemmed in on all sides. The Pacific — and its gold — belong to someone else.",
+          ],
+        },
+      },
+    };
+
+    function classifyOutcome(votes) {
+      const q1 = votes[1], q2 = votes[2], q3 = votes[3], q4 = votes[4];
+
+      // ── Catastrophic outcomes first ──────────────────────────────────────
+      // Bear Flag: California not admitted
+      if (q1 === "reject") return "bear_flag";
+
+      // North wins everything: free CA + no fugitive law + no compensation + ban territories
+      if (q1 === "free" && q2 === "no" && q3 === "no" && q4 === "yes") return "confederate_victory";
+      // North wins everything: free CA + no fugitive law + no compensation + popular sovereignty
+      if (q1 === "free" && q2 === "no" && q3 === "no" && q4 === "popular") return "confederate_victory";
+      // Free CA + fugitive law + ban territories = South fully hemmed in
+      if (q1 === "free" && q2 === "yes" && q4 === "yes") return "confederate_victory";
+
+      // South wins everything: slave CA + fugitive law + open territories
+      if (q1 === "slave" && q2 === "yes" && q4 === "no") return "confederate_victory_north";
+      // Slave CA + no fugitive law + no compensation + open territories
+      if (q1 === "slave" && q2 === "no" && q3 === "no" && q4 === "no") return "confederate_victory_north";
+
+      // ── Historical / warning outcomes ────────────────────────────────────
+      // Closest to actual Compromise: free CA + fugitive law + popular sovereignty
+      if (q1 === "free" && q2 === "yes" && q4 === "popular") return "compromise_actual";
+      // Free CA + fugitive law + open territories = unstable Southern advantage
+      if (q1 === "free" && q2 === "yes" && q4 === "no") return "unstable_peace";
+
+      // Free CA + no fugitive law + compensation paid
+      if (q1 === "free" && q2 === "no" && q3 === "yes") return "unstable_peace";
+      // Free CA + no fugitive law + no compensation + popular sovereignty
+      if (q1 === "free" && q2 === "no" && q3 === "no" && q4 === "popular") return "confederate_victory";
+
+      // Slave CA + fugitive law + ban territories = western revolt
+      if (q1 === "slave" && q2 === "yes" && q4 === "yes") return "western_revolt";
+      // Slave CA + fugitive law + popular sovereignty
+      if (q1 === "slave" && q2 === "yes" && q4 === "popular") return "western_revolt";
+
+      // Slave CA + no fugitive law scenarios
+      if (q1 === "slave" && q2 === "no" && q3 === "no" && q4 === "yes") return "southern_triumph_brief";
+      if (q1 === "slave" && q2 === "no" && q3 === "no" && q4 === "popular") return "southern_triumph_brief";
+      if (q1 === "slave" && q2 === "no" && q3 === "yes") return "southern_triumph_brief";
+
+      return "compromise_actual";
+    }
+
+    function isQuestionVisible(q, votes) {
+      if (!q.showIf) return true;
+      return votes[q.showIf.question] === q.showIf.value;
+    }
+
+    const parchment = "#f5ead6";
+    const ink = "#2c1a0e";
+    const sepia = "#8b6343";
+    const darkSepia = "#5c3d1e";
+    const gold = "#c8922a";
+    const redSeal = "#8b1a1a";
+
+    function App() {
+      const [phase, setPhase] = React.useState("intro");
+      const [currentQ, setCurrentQ] = React.useState(0);
+      const [votes, setVotes] = React.useState({});
+      const [selected, setSelected] = React.useState(null);
+      const [showConsequence, setShowConsequence] = React.useState(false);
+      const [revealHistorical, setRevealHistorical] = React.useState(false);
+      const [outcomeKey, setOutcomeKey] = React.useState(null);
+
+      const visibleQuestions = questions.filter(q => isQuestionVisible(q, votes));
+      const currentQuestion = visibleQuestions[currentQ];
+      const outcome = outcomeKey ? OUTCOMES[outcomeKey] : null;
+      const isCatastrophe = outcome?.type === "catastrophe";
+
+      function handleVote(value) {
+        setSelected(value);
+        setShowConsequence(true);
+      }
+
+      function handleNext() {
+        const newVotes = { ...votes, [currentQuestion.id]: selected };
+        setVotes(newVotes);
+        setSelected(null);
+        setShowConsequence(false);
+        setRevealHistorical(false);
+        const nextVisible = questions.filter(q => {
+          if (!q.showIf) return true;
+          return newVotes[q.showIf.question] === q.showIf.value;
+        });
+        if (currentQ + 1 >= nextVisible.length) {
+          setOutcomeKey(classifyOutcome(newVotes));
+          setPhase("results");
+        } else {
+          setCurrentQ(currentQ + 1);
+        }
+      }
+
+      function restart() {
+        setPhase("intro"); setCurrentQ(0); setVotes({});
+        setSelected(null); setShowConsequence(false);
+        setRevealHistorical(false); setOutcomeKey(null);
+      }
+
+      const selectedOption = currentQuestion?.options.find(o => o.value === selected);
+
+      const rootStyle = {
+        minHeight: "100vh",
+        background: isCatastrophe
+          ? "radial-gradient(ellipse at 60% 30%, #2c1a0e 0%, #4a1a1a 40%, #1a0a0a 100%)"
+          : "radial-gradient(ellipse at 60% 30%, #e8d5b0 0%, #c9a96e 40%, #8b6343 100%)",
+        display: "flex", alignItems: "center", justifyContent: "center",
+        fontFamily: "'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif",
+        padding: "20px", position: "relative", transition: "background 1s ease",
+      };
+
+      const panelStyle = {
+        position: "relative", zIndex: 1,
+        background: isCatastrophe
+          ? "linear-gradient(160deg, #2a1a10 0%, #1a0e0a 100%)"
+          : `linear-gradient(160deg, ${parchment} 0%, #ede0c4 100%)`,
+        border: isCatastrophe ? "2px solid #8b1a1a" : `2px solid ${gold}`,
+        borderRadius: "2px",
+        boxShadow: isCatastrophe
+          ? "0 0 0 6px rgba(139,26,26,0.2), 0 20px 80px rgba(139,26,26,0.4)"
+          : "0 0 0 6px rgba(139,99,67,0.15), 0 20px 60px rgba(44,26,14,0.5), inset 0 1px 0 rgba(255,255,255,0.6)",
+        maxWidth: "700px", width: "100%", padding: "48px 52px", textAlign: "center",
+      };
+
+      return (
+        <div style={rootStyle}>
+          <div style={{ position: "fixed", inset: 0, background: "radial-gradient(ellipse at center, transparent 50%, rgba(44,26,14,0.5) 100%)", pointerEvents: "none", zIndex: 0 }} />
+
+          <div style={panelStyle}>
+
+            {/* ── INTRO ── */}
+            {phase === "intro" && (
+              <div>
+                <div style={{ fontSize: "52px", marginBottom: "12px", filter: "sepia(0.6)" }}>⚖</div>
+                <p style={{ fontFamily: "monospace", fontSize: "11px", letterSpacing: "3px", textTransform: "uppercase", color: sepia, marginBottom: "12px" }}>United States Senate · 1850</p>
+                <h1 style={{ fontSize: "clamp(2rem,5vw,3.2rem)", fontWeight: "normal", color: ink, lineHeight: 1.15, margin: "0 0 20px", fontStyle: "italic" }}>The Compromise<br />of 1850</h1>
+                <div style={{ width: "80px", height: "2px", background: `linear-gradient(90deg, transparent, ${gold}, transparent)`, margin: "0 auto 28px" }} />
+                <p style={{ color: darkSepia, fontSize: "15px", lineHeight: 1.75, marginBottom: "16px", textAlign: "left" }}>The Union stands at the edge of dissolution. The Mexican-American War has delivered vast new territories — and with them, the burning question that has haunted this Republic since its founding:</p>
+                <p style={{ fontStyle: "italic", fontSize: "1.2rem", color: ink, borderLeft: `3px solid ${gold}`, paddingLeft: "16px", textAlign: "left", margin: "20px 0" }}>"Shall slavery spread, or shall it die?"</p>
+                <p style={{ color: darkSepia, fontSize: "15px", lineHeight: 1.75, marginBottom: "28px", textAlign: "left" }}>You are a Senator in the United States Congress. Four votes await you. Each decision ripples through history. Choose wisely — the fate of the Union may depend on it.</p>
+                <button onClick={() => setPhase("voting")} style={{ padding: "13px 28px", background: `linear-gradient(135deg, ${darkSepia}, ${ink})`, color: parchment, border: `1px solid ${ink}`, borderRadius: "2px", fontFamily: "inherit", fontSize: "14px", fontStyle: "italic", cursor: "pointer", width: "100%" }}>
+                  Take Your Seat, Senator
+                </button>
+              </div>
+            )}
+
+            {/* ── VOTING ── */}
+            {phase === "voting" && currentQuestion && (
+              <div>
+                <div style={{ display: "flex", gap: "8px", justifyContent: "center", marginBottom: "28px" }}>
+                  {visibleQuestions.map((q, i) => (
+                    <div key={q.id} style={{ width: "10px", height: "10px", borderRadius: "50%", background: i < currentQ ? sepia : i === currentQ ? gold : "rgba(139,99,67,0.2)", border: `1px solid ${i === currentQ ? gold : sepia}`, boxShadow: i === currentQ ? `0 0 8px ${gold}` : "none", transition: "all 0.3s" }} />
+                  ))}
+                </div>
+                <p style={{ fontFamily: "monospace", fontSize: "11px", letterSpacing: "3px", textTransform: "uppercase", color: sepia, marginBottom: "12px" }}>{currentQuestion.title} of {visibleQuestions.length}</p>
+                <h2 style={{ fontSize: "clamp(1.4rem,3.5vw,2rem)", fontWeight: "normal", color: ink, margin: "8px 0 16px", fontStyle: "italic" }}>{currentQuestion.heading}</h2>
+                <div style={{ width: "80px", height: "2px", background: `linear-gradient(90deg, transparent, ${gold}, transparent)`, margin: "0 auto 28px" }} />
+                <p style={{ color: darkSepia, fontSize: "14px", lineHeight: 1.75, textAlign: "left", marginBottom: "20px", padding: "16px", background: "rgba(139,99,67,0.08)", borderLeft: `3px solid ${sepia}` }}>{currentQuestion.context}</p>
+                <p style={{ fontSize: "1.05rem", fontWeight: "bold", color: ink, marginBottom: "24px", fontStyle: "italic" }}>{currentQuestion.prompt}</p>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginBottom: "24px" }}>
+                  {currentQuestion.options.map(opt => (
+                    <button key={opt.value} onClick={() => handleVote(opt.value)}
+                      disabled={showConsequence && selected !== opt.value}
+                      style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "4px", padding: "16px 20px", background: selected === opt.value ? "rgba(200,146,42,0.18)" : "rgba(255,255,255,0.4)", border: selected === opt.value ? `1.5px solid ${gold}` : `1.5px solid ${sepia}`, borderRadius: "2px", cursor: "pointer", textAlign: "left", fontFamily: "inherit", boxShadow: selected === opt.value ? `0 0 0 2px rgba(200,146,42,0.3)` : "none", opacity: showConsequence && selected !== opt.value ? 0.45 : 1 }}>
+                      <span style={{ fontSize: "15px", fontWeight: "bold", color: ink, fontStyle: "italic" }}>{opt.label}</span>
+                      <span style={{ fontSize: "13px", color: sepia, lineHeight: 1.5 }}>{opt.description}</span>
+                    </button>
+                  ))}
+                </div>
+
+                {showConsequence && selectedOption && (
+                  <div style={{ background: "rgba(139,26,26,0.06)", border: `1.5px solid ${redSeal}`, borderRadius: "2px", padding: "20px 24px", textAlign: "left" }}>
+                    <p style={{ fontFamily: "monospace", fontSize: "10px", letterSpacing: "3px", textTransform: "uppercase", color: redSeal, marginBottom: "8px" }}>⚠ Immediate Consequence</p>
+                    <p style={{ fontSize: "14px", color: ink, lineHeight: 1.65, marginBottom: "16px", fontStyle: "italic" }}>{selectedOption.consequence}</p>
+                    {!revealHistorical && (
+                      <button onClick={() => setRevealHistorical(true)} style={{ background: "transparent", border: `1px solid ${sepia}`, borderRadius: "2px", padding: "8px 18px", fontFamily: "inherit", fontSize: "13px", color: sepia, cursor: "pointer", fontStyle: "italic", marginBottom: "12px" }}>
+                        Reveal What History Recorded →
+                      </button>
+                    )}
+                    {revealHistorical && (
+                      <div style={{ background: "rgba(139,99,67,0.1)", border: `1px solid ${sepia}`, borderRadius: "2px", padding: "14px 18px", marginBottom: "16px" }}>
+                        <p style={{ fontFamily: "monospace", fontSize: "10px", letterSpacing: "3px", textTransform: "uppercase", color: sepia, marginBottom: "6px" }}>📜 Historical Record</p>
+                        <p style={{ fontSize: "13px", color: darkSepia, lineHeight: 1.65, fontStyle: "italic" }}>{currentQuestion.historical}</p>
+                      </div>
+                    )}
+                    <button onClick={handleNext} style={{ padding: "13px 28px", background: `linear-gradient(135deg, ${darkSepia}, ${ink})`, color: parchment, border: `1px solid ${ink}`, borderRadius: "2px", fontFamily: "inherit", fontSize: "14px", fontStyle: "italic", cursor: "pointer", width: "100%", marginTop: "8px" }}>
+                      Cast Your Vote & Continue →
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ── RESULTS ── */}
+            {phase === "results" && outcome && (
+              <div>
+                <div style={{ fontSize: "48px", marginBottom: "10px" }}>{outcome.icon}</div>
+                <div style={{ display: "inline-block", padding: "4px 14px", borderRadius: "2px", background: outcome.color, color: "#fff", fontSize: "11px", fontFamily: "monospace", letterSpacing: "2px", textTransform: "uppercase", marginBottom: "8px" }}>{outcome.tag}</div>
+                <h2 style={{ fontSize: "clamp(1.4rem,3.5vw,2rem)", fontWeight: "normal", color: isCatastrophe ? parchment : ink, margin: "12px 0 16px", fontStyle: "italic" }}>{outcome.title}</h2>
+                <div style={{ width: "80px", height: "2px", background: `linear-gradient(90deg, transparent, ${outcome.color}, transparent)`, margin: "0 auto 28px" }} />
+
+                {/* Vote recap */}
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginBottom: "24px", textAlign: "left" }}>
+                  {Object.entries(votes).map(([qid, val]) => {
+                    const q = questions.find(q => q.id === parseInt(qid));
+                    const opt = q?.options.find(o => o.value === val);
+                    return (
+                      <div key={qid} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 16px", background: isCatastrophe ? "rgba(139,26,26,0.15)" : "rgba(139,99,67,0.08)", border: `1px solid ${isCatastrophe ? "rgba(139,26,26,0.3)" : "rgba(139,99,67,0.2)"}`, borderRadius: "2px" }}>
+                        <span style={{ fontSize: "13px", color: isCatastrophe ? "#c9a96e" : sepia, fontStyle: "italic" }}>{q?.heading}</span>
+                        <span style={{ fontSize: "14px", fontWeight: "bold", color: isCatastrophe ? parchment : ink, fontStyle: "italic" }}>{opt?.label}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Summary */}
+                <div style={{ border: `2px solid ${outcome.color}`, borderRadius: "2px", padding: "20px 24px", marginBottom: "12px", textAlign: "left", background: isCatastrophe ? "rgba(139,26,26,0.15)" : "linear-gradient(135deg, rgba(200,146,42,0.1), rgba(139,99,67,0.1))" }}>
+                  <p style={{ fontFamily: "monospace", fontSize: "10px", letterSpacing: "3px", textTransform: "uppercase", color: outcome.color, marginBottom: "10px" }}>Senate Assessment</p>
+                  <p style={{ fontSize: "15px", color: isCatastrophe ? "#f0dfc0" : ink, lineHeight: 1.75 }}>{outcome.summary}</p>
+                </div>
+
+                {/* Standard consequence */}
+                {outcome.consequence && (
+                  <div style={{ border: `2px solid ${sepia}`, borderRadius: "2px", padding: "20px 24px", marginBottom: "12px", textAlign: "left", background: "rgba(139,99,67,0.08)" }}>
+                    <p style={{ fontFamily: "monospace", fontSize: "10px", letterSpacing: "3px", textTransform: "uppercase", color: sepia, marginBottom: "10px" }}>⏳ Long-Term Consequences</p>
+                    <p style={{ fontSize: "15px", color: ink, lineHeight: 1.75, fontStyle: "italic" }}>{outcome.consequence}</p>
+                  </div>
+                )}
+
+                {/* Alternate history */}
+                {outcome.altHistory && (
+                  <div style={{ background: "rgba(0,0,0,0.25)", border: `1px solid rgba(139,26,26,0.6)`, borderLeft: "4px solid #8b1a1a", borderRadius: "2px", padding: "22px 26px", textAlign: "left", marginBottom: "16px" }}>
+                    <p style={{ fontFamily: "monospace", fontSize: "11px", letterSpacing: "2px", textTransform: "uppercase", color: "#c9602a", marginBottom: "16px" }}>📖 {outcome.altHistory.title}</p>
+                    {outcome.altHistory.paragraphs.map((p, i) => (
+                      <p key={i} style={{ fontSize: "14px", color: "#d4b896", lineHeight: 1.8, marginBottom: "14px", fontStyle: "italic" }}>{p}</p>
+                    ))}
+                  </div>
+                )}
+
+                {/* Reflection */}
+                <div style={{ background: isCatastrophe ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.3)", border: `1px solid ${isCatastrophe ? "rgba(139,99,67,0.3)" : sepia}`, borderRadius: "2px", padding: "18px 22px", textAlign: "left", marginBottom: "16px" }}>
+                  <p style={{ fontFamily: "monospace", fontSize: "10px", letterSpacing: "3px", textTransform: "uppercase", color: isCatastrophe ? "#c9a96e" : sepia, marginBottom: "10px" }}>🎓 Reflect & Discuss</p>
+                  <ul style={{ paddingLeft: "20px", color: isCatastrophe ? "#d4b896" : darkSepia, fontSize: "13.5px", lineHeight: 2, fontStyle: "italic" }}>
+                    <li>Which vote felt most difficult? Why?</li>
+                    <li>How did each choice affect a different group of Americans?</li>
+                    <li>Did any vote feel like there was no good answer?</li>
+                    <li>How does your verdict compare to the real Compromise of 1850?</li>
+                    {isCatastrophe && <li><strong style={{ color: isCatastrophe ? parchment : ink }}>Could this alternate history actually have happened?</strong> What would have had to be different for your outcome to occur?</li>}
+                  </ul>
+                </div>
+
+                <button onClick={restart} style={{ padding: "13px 28px", background: isCatastrophe ? "linear-gradient(135deg, #8b1a1a, #3a0a0a)" : `linear-gradient(135deg, ${darkSepia}, ${ink})`, color: parchment, border: isCatastrophe ? "1px solid #8b1a1a" : `1px solid ${ink}`, borderRadius: "2px", fontFamily: "inherit", fontSize: "14px", fontStyle: "italic", cursor: "pointer", width: "100%" }}>
+                  ↩ Begin Again
+                </button>
+              </div>
+            )}
+
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
